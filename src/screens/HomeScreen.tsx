@@ -1,4 +1,5 @@
 import React from 'react';
+import logoImg from '../assets/logo.jpg';
 import { Icon } from '../components/Icon';
 import { PROLAB_CONTACT, SERVICE_OPTIONS } from '../data/mockData';
 import { useApp } from '../store/AppContext';
@@ -54,15 +55,16 @@ export const HomeScreen: React.FC = () => {
       {/* Top App Bar */}
       <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
         <div className="flex items-center gap-gutter-sm">
-          <div className="w-10 h-10 rounded-lg bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-            <Icon name="bloodtype" filled className="text-[22px]" />
+          <div className="w-12 h-10 rounded-lg bg-white border border-light-outline-variant/60 p-0.5 flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              src={logoImg}
+              alt="ProLab Xpress logo"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div className="flex flex-col">
-            <span className="font-display text-title-md font-bold text-light-on-surface tracking-tight">
+            <span className="font-headline text-headline-md text-light-on-surface">
               ProLab Xpress
-            </span>
-            <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">
-              {PROLAB_CONTACT.hqCity} • Mobile Phlebotomy
             </span>
           </div>
         </div>
@@ -78,26 +80,10 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       <main className="px-page-margin pt-gutter-lg flex flex-col gap-gutter-xl">
-        {/* Clinical Trust Strip */}
-        <section
-          aria-label="Clinical certifications"
-          className="flex flex-wrap items-center gap-gutter-sm"
-        >
-          {['CPT-I Licensed', 'BLS Certified', 'HIPAA Compliant'].map((cue) => (
-            <span
-              key={cue}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm"
-            >
-              <Icon name="verified_user" filled className="text-[14px]" />
-              {cue}
-            </span>
-          ))}
-        </section>
-
         {/* Hero Card */}
         <section
           aria-labelledby="hero-heading"
-          className="bg-light-primary text-light-on-primary rounded-xl p-gutter-xl flex flex-col gap-gutter-lg border border-light-primary"
+          className="bg-gradient-to-br from-[#002B61] via-light-primary to-light-primary-container text-light-on-primary rounded-xl p-gutter-xl flex flex-col gap-gutter-lg border border-light-primary shadow-sm"
         >
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-mono text-mono-sm text-light-on-primary-container uppercase tracking-wider">
@@ -121,6 +107,22 @@ export const HomeScreen: React.FC = () => {
             <span>Book a Mobile Blood Draw</span>
             <Icon name="arrow_forward" className="text-[18px]" />
           </button>
+        </section>
+
+        {/* Clinical Trust Strip */}
+        <section
+          aria-label="Clinical certifications"
+          className="flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar"
+        >
+          {['CPT-I Licensed', 'BLS Certified', 'HIPAA Compliant'].map((cue) => (
+            <span
+              key={cue}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-[11px] leading-tight whitespace-nowrap shrink-0"
+            >
+              <Icon name="verified_user" filled className="text-[13px]" />
+              {cue}
+            </span>
+          ))}
         </section>
 
         {/* Next Upcoming Visit Summary Card */}

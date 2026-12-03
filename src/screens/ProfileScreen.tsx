@@ -6,9 +6,40 @@ import { useApp } from '../store/AppContext';
 export const ProfileScreen: React.FC = () => {
   const { profile, updateProfile, labOrders, addLabOrder, navigate } = useApp();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [fullNameInput, setFullNameInput] = useState(profile.fullName);
+  const [dobInput, setDobInput] = useState(profile.dob);
+  const [phoneInput, setPhoneInput] = useState(profile.phone);
+  const [emailInput, setEmailInput] = useState(profile.email);
+  const [profileError, setProfileError] = useState('');
+
   const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [addressInput, setAddressInput] = useState(profile.savedAddress);
   const [labInput, setLabInput] = useState(profile.preferredLab);
+
+  const openProfileEditor = () => {
+    setFullNameInput(profile.fullName);
+    setDobInput(profile.dob);
+    setPhoneInput(profile.phone);
+    setEmailInput(profile.email);
+    setProfileError('');
+    setIsEditingProfile(true);
+  };
+
+  const handleSaveProfile = () => {
+    if (!fullNameInput.trim()) {
+      setProfileError('Please enter your full name.');
+      return;
+    }
+    updateProfile({
+      fullName: fullNameInput.trim(),
+      dob: dobInput.trim() || profile.dob,
+      phone: phoneInput.trim() || profile.phone,
+      email: emailInput.trim() || profile.email,
+    });
+    setProfileError('');
+    setIsEditingProfile(false);
+  };
 
   const handleSavePreferences = () => {
     updateProfile({
@@ -62,26 +93,129 @@ export const ProfileScreen: React.FC = () => {
         {/* Patient Details Card */}
         <section
           aria-labelledby="patient-details-heading"
-          className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex items-center gap-gutter-md"
+          className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md"
         >
-          <div className="w-12 h-12 rounded-full bg-light-secondary-container text-light-primary flex items-center justify-center shrink-0 font-display text-title-lg font-bold">
-            {profile.fullName
-              .split(' ')
-              .map((p) => p[0])
-              .join('')
-              .slice(0, 2)}
+          <div className="flex items-start gap-gutter-md">
+            <div className="w-12 h-12 rounded-full bg-light-secondary-container text-light-primary flex items-center justify-center shrink-0 font-display text-title-lg font-bold">
+              {(isEditingProfile ? fullNameInput || profile.fullName : profile.fullName)
+                .split(' ')
+                .filter(Boolean)
+                .map((p) => p[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase()}
+            </div>
+            <div className="flex-1 flex flex-col gap-0.5 min-w-0">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2
+                  id="patient-details-heading"
+                  className="font-title text-title-lg text-light-on-surface truncate"
+                >
+                  {profile.fullName}
+                </h2>
+                {!isEditingProfile && (
+                  <button
+                    type="button"
+                    onClick={openProfileEditor}
+                    className="font-label text-label-md text-light-primary hover:underline shrink-0"
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+              {!isEditingProfile && (
+                <>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                    DOB: {profile.dob} • {profile.phone}
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface-variant truncate">
+                    {profile.email}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
-          <div className="flex-1 flex flex-col gap-0.5">
-            <h2 id="patient-details-heading" className="font-title text-title-lg text-light-on-surface">
-              {profile.fullName}
-            </h2>
-            <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-              DOB: {profile.dob} • {profile.phone}
-            </span>
-            <span className="font-body text-body-md text-light-on-surface-variant">
-              {profile.email}
-            </span>
-          </div>
+
+          {isEditingProfile && (
+            <div className="flex flex-col gap-gutter-md pt-gutter-xs border-t border-light-outline-variant">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-light-on-surface">Full name</span>
+                <input
+                  type="text"
+                  value={fullNameInput}
+                  onChange={(e) => {
+                    setFullNameInput(e.target.value);
+                    if (profileError) setProfileError('');
+                  }}
+                  placeholder="Full legal name"
+                  className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                />
+                {profileError && (
+                  <span role="alert" className="font-label text-label-sm text-light-error">
+                    {profileError}
+                  </span>
+                )}
+              </label>
+
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Date of birth
+                  </span>
+                  <input
+                    type="text"
+                    value={dobInput}
+                    onChange={(e) => setDobInput(e.target.value)}
+                    placeholder="MM/DD/YYYY"
+                    className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Phone number
+                  </span>
+                  <input
+                    type="tel"
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
+                    placeholder="(555) 123-4567"
+                    className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-light-on-surface">Email</span>
+                <input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                />
+              </label>
+
+              <div className="flex gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditingProfile(false);
+                    setProfileError('');
+                  }}
+                  className="flex-1 py-2.5 rounded-md border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveProfile}
+                  className="flex-1 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Active & Standing Lab Orders */}
