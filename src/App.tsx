@@ -12,9 +12,9 @@ const AppShell: React.FC = () => {
   const { route } = useApp();
 
   return (
-    <div className="min-h-screen bg-light-surface sm:bg-light-surface-container sm:py-6 sm:px-4 flex items-center justify-center">
+    <div className="h-dvh sm:h-auto sm:min-h-screen bg-light-surface sm:bg-light-surface-container sm:py-6 sm:px-4 flex items-center justify-center">
       {/* Mobile Device Frame Wrapper (full-bleed on mobile, phone frame on sm+) */}
-      <div className="w-full min-h-screen sm:min-h-0 sm:w-[412px] sm:h-[852px] sm:max-h-[calc(100vh-3rem)] bg-light-surface flex flex-col sm:rounded-[38px] sm:border-[8px] sm:border-[#1A1B21] sm:shadow-2xl overflow-hidden relative">
+      <div className="w-full h-dvh sm:w-[412px] sm:h-[852px] sm:max-h-[calc(100vh-3rem)] bg-light-surface flex flex-col sm:rounded-[38px] sm:border-[8px] sm:border-[#1A1B21] sm:shadow-2xl overflow-hidden relative">
         {/* Desktop-only Phone Status Bar & Speaker Pill */}
         <div className="hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-light-surface-container-lowest border-b border-light-outline-variant/40 shrink-0 select-none">
           <span className="font-mono text-[11px] font-medium text-light-on-surface tabular-nums">
@@ -30,7 +30,7 @@ const AppShell: React.FC = () => {
         </div>
 
         {/* Scrollable App Viewport */}
-        <div className="flex-1 flex flex-col overflow-y-auto no-scrollbar relative">
+        <div className="flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar relative">
           <div className="flex-1 flex flex-col">
             {route === 'home' && <HomeScreen />}
             {route === 'visits' && <VisitsScreen />}
