@@ -4,7 +4,7 @@ import { PROLAB_CONTACT } from '../data/mockData';
 import { useApp } from '../store/AppContext';
 
 export const ProfileScreen: React.FC = () => {
-  const { profile, updateProfile, labOrders, addLabOrder } = useApp();
+  const { profile, updateProfile, labOrders, addLabOrder, navigate } = useApp();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [addressInput, setAddressInput] = useState(profile.savedAddress);
@@ -39,8 +39,16 @@ export const ProfileScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col pb-gutter-xl">
-      <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center justify-between">
-        <div className="flex flex-col">
+      <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center gap-gutter-md">
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          aria-label="Back to Home"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change shrink-0"
+        >
+          <Icon name="arrow_back" className="text-[20px]" />
+        </button>
+        <div className="flex flex-col min-w-0">
           <h1 className="font-headline text-headline-md text-light-on-surface">
             Patient Profile &amp; Orders
           </h1>

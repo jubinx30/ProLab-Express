@@ -11,6 +11,7 @@ import type { VisitRecord } from '../types';
 export const VisitsScreen: React.FC = () => {
   const {
     visits,
+    navigate,
     startBooking,
     rescheduleVisit,
     lastConfirmedVisitId,
@@ -42,16 +43,26 @@ export const VisitsScreen: React.FC = () => {
     <div className="flex flex-col pb-gutter-xl">
       {/* Header */}
       <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
-        <div className="flex flex-col">
-          <h1 className="font-headline text-headline-md text-light-on-surface">My Visits</h1>
-          <span className="font-body text-body-md text-light-on-surface-variant">
-            Live technician tracking &amp; specimen history
-          </span>
+        <div className="flex items-center gap-gutter-md min-w-0">
+          <button
+            type="button"
+            onClick={() => navigate('home')}
+            aria-label="Back to Home"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change shrink-0"
+          >
+            <Icon name="arrow_back" className="text-[20px]" />
+          </button>
+          <div className="flex flex-col min-w-0">
+            <h1 className="font-headline text-headline-md text-light-on-surface">My Visits</h1>
+            <span className="font-body text-body-md text-light-on-surface-variant truncate">
+              Live technician tracking &amp; specimen history
+            </span>
+          </div>
         </div>
         <button
           type="button"
           onClick={() => startBooking('venipuncture')}
-          className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change"
+          className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change shrink-0"
         >
           <Icon name="add" className="text-[18px]" />
           <span>Book Draw</span>

@@ -16,14 +16,8 @@ const AppShell: React.FC = () => {
       {/* Mobile Device Frame Wrapper (full-bleed on mobile, phone frame on sm+) */}
       <div className="w-full h-dvh sm:w-[412px] sm:h-[852px] sm:max-h-[calc(100vh-3rem)] bg-light-surface flex flex-col sm:rounded-[38px] sm:border-[8px] sm:border-[#1A1B21] sm:shadow-2xl overflow-hidden relative">
         {/* Desktop-only Phone Status Bar & Speaker Pill */}
-        <div className="hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-light-surface-container-lowest border-b border-light-outline-variant/40 shrink-0 select-none">
-          <div className="w-4" aria-hidden="true" />
+        <div className="hidden sm:flex items-center justify-center px-6 pt-2.5 pb-1.5 bg-light-surface-container-lowest border-b border-light-outline-variant/40 shrink-0 select-none">
           <div className="w-20 h-4 rounded-full bg-[#1A1B21]" aria-hidden="true" />
-          <div className="flex items-center text-light-on-surface">
-            <div className="w-4 h-2.5 rounded-[3px] border border-light-on-surface/70 p-[1px] flex items-center">
-              <div className="w-full h-full bg-light-on-surface rounded-[1px]" />
-            </div>
-          </div>
         </div>
 
         {/* Scrollable App Viewport */}
