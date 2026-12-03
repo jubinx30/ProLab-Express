@@ -2,10 +2,30 @@ import React, { useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { PROLAB_CONTACT } from '../data/mockData';
 import { useApp } from '../store/AppContext';
+import type { LabOrderItem } from '../types';
+
+function toInputDate(dob: string): string {
+  const parts = dob.split('/');
+  if (parts.length === 3) {
+    const [m, d, y] = parts;
+    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  return dob;
+}
+
+function fromInputDate(iso: string): string {
+  const parts = iso.split('-');
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    return `${m}/${d}/${y}`;
+  }
+  return iso;
+}
 
 export const ProfileScreen: React.FC = () => {
-  const { profile, updateProfile, labOrders, addLabOrder, navigate } = useApp();
+  const { profile, updateProfile, labOrders, addLabOrder, removeLabOrder, navigate } = useApp();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [previewOrder, setPreviewOrder] = useState<LabOrderItem | null>(null);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [fullNameInput, setFullNameInput] = useState(profile.fullName);
   const [dobInput, setDobInput] = useState(profile.dob);
@@ -19,7 +39,7 @@ export const ProfileScreen: React.FC = () => {
 
   const openProfileEditor = () => {
     setFullNameInput(profile.fullName);
-    setDobInput(profile.dob);
+    setDobInput(toInputDate(profile.dob));
     setPhoneInput(profile.phone);
     setEmailInput(profile.email);
     setProfileError('');
@@ -33,7 +53,7 @@ export const ProfileScreen: React.FC = () => {
     }
     updateProfile({
       fullName: fullNameInput.trim(),
-      dob: dobInput.trim() || profile.dob,
+      dob: dobInput.trim() ? fromInputDate(dobInput.trim()) : profile.dob,
       phone: phoneInput.trim() || profile.phone,
       email: emailInput.trim() || profile.email,
     });
@@ -66,6 +86,30 @@ export const ProfileScreen: React.FC = () => {
       status: 'Active',
     });
     e.target.value = '';
+  };
+
+  const handleDownloadOrder = (order: LabOrderItem) => {
+    const content = [
+      'PROLAB XPRESS — LAB ORDER REQUISITION SUMMARY',
+      '==============================================',
+      `Order ID: ${order.id}`,
+      `Status: ${order.status} (${order.orderType})`,
+      `Test / Panel: ${order.title}`,
+      `Ordering Physician: ${order.orderingPhysician}`,
+      `Preferred Lab: ${order.preferredLab}`,
+      `Issued Date: ${order.issuedDate}`,
+      `Attachment: ${order.fileName}`,
+      `Patient: ${profile.fullName} (DOB: ${profile.dob})`,
+    ].join('\n');
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${order.id}_${order.fileName.replace(/\.[^/.]+$/, '')}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -163,10 +207,9 @@ export const ProfileScreen: React.FC = () => {
                     Date of birth
                   </span>
                   <input
-                    type="text"
+                    type="date"
                     value={dobInput}
                     onChange={(e) => setDobInput(e.target.value)}
-                    placeholder="MM/DD/YYYY"
                     className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
                   />
                 </label>
@@ -242,38 +285,75 @@ export const ProfileScreen: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-gutter-sm">
-            {labOrders.map((order) => (
-              <article
-                key={order.id}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`font-label text-label-sm px-2.5 py-0.5 rounded-full ${
-                      order.status === 'Standing'
-                        ? 'bg-light-secondary-container text-light-primary'
-                        : 'bg-success-container text-success'
-                    }`}
-                  >
-                    {order.status} • {order.orderType}
-                  </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                    {order.id}
-                  </span>
-                </div>
-                <h3 className="font-title text-title-md text-light-on-surface">{order.title}</h3>
+            {labOrders.length === 0 ? (
+              <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-lg text-center flex flex-col items-center gap-1">
+                <Icon name="description" className="text-[28px] text-light-outline" />
+                <p className="font-title text-title-md text-light-on-surface">No lab orders saved</p>
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  {order.orderingPhysician} • {order.preferredLab}
+                  Upload a doctor&apos;s lab order to attach it quickly during booking.
                 </p>
-                <div className="pt-1 flex items-center justify-between text-mono-sm font-mono text-light-on-surface-variant">
-                  <span className="inline-flex items-center gap-1 truncate">
-                    <Icon name="description" className="text-[15px] text-light-primary" />
-                    {order.fileName}
-                  </span>
-                  <span className="tabular-nums shrink-0">{order.issuedDate}</span>
-                </div>
-              </article>
-            ))}
+              </div>
+            ) : (
+              labOrders.map((order) => (
+                <article
+                  key={order.id}
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`font-label text-label-sm px-2.5 py-0.5 rounded-full ${
+                        order.status === 'Standing'
+                          ? 'bg-light-secondary-container text-light-primary'
+                          : 'bg-success-container text-success'
+                      }`}
+                    >
+                      {order.status} • {order.orderType}
+                    </span>
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                      {order.id}
+                    </span>
+                  </div>
+                  <h3 className="font-title text-title-md text-light-on-surface">{order.title}</h3>
+                  <p className="font-body text-body-md text-light-on-surface-variant">
+                    {order.orderingPhysician} • {order.preferredLab}
+                  </p>
+                  <div className="pt-1 flex items-center justify-between text-mono-sm font-mono text-light-on-surface-variant">
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <Icon name="description" className="text-[15px] text-light-primary" />
+                      {order.fileName}
+                    </span>
+                    <span className="tabular-nums shrink-0">{order.issuedDate}</span>
+                  </div>
+                  <div className="pt-gutter-sm mt-1 border-t border-light-outline-variant flex items-center justify-end gap-gutter-sm">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewOrder(order)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-light-surface-container-low text-light-primary hover:bg-light-secondary-container font-label text-label-sm transition-colors"
+                    >
+                      <Icon name="visibility" className="text-[15px]" />
+                      <span>Preview</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOrder(order)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-light-surface-container-low text-light-primary hover:bg-light-secondary-container font-label text-label-sm transition-colors"
+                    >
+                      <Icon name="download" className="text-[15px]" />
+                      <span>Download</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeLabOrder(order.id)}
+                      aria-label={`Delete ${order.title}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-light-surface-container-low text-light-error hover:bg-light-error-container/60 font-label text-label-sm transition-colors"
+                    >
+                      <Icon name="delete" className="text-[15px]" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
         </section>
 
@@ -352,6 +432,72 @@ export const ProfileScreen: React.FC = () => {
           )}
         </section>
 
+        {/* Notifications & Reminders */}
+        <section
+          aria-labelledby="notifications-heading"
+          className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <h2 id="notifications-heading" className="font-headline text-headline-md text-light-on-surface">
+            Notifications &amp; reminders
+          </h2>
+
+          <div className="flex items-center justify-between gap-gutter-md">
+            <div className="flex flex-col">
+              <span className="font-title text-title-md text-light-on-surface">
+                SMS arrival &amp; en-route alerts
+              </span>
+              <span className="font-body text-body-md text-light-on-surface-variant">
+                Text updates when your phlebotomist is 15–20 min away
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={profile.smsReminders ?? true}
+              aria-label="Toggle SMS arrival alerts"
+              onClick={() => updateProfile({ smsReminders: !(profile.smsReminders ?? true) })}
+              className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${
+                (profile.smsReminders ?? true) ? 'bg-light-primary' : 'bg-light-outline-variant'
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  (profile.smsReminders ?? true) ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant">
+            <div className="flex flex-col">
+              <span className="font-title text-title-md text-light-on-surface">
+                Fasting preparation reminders
+              </span>
+              <span className="font-body text-body-md text-light-on-surface-variant">
+                Remind me 10 hours before to start fasting for Fasting Orders
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={profile.fastingReminders ?? true}
+              aria-label="Toggle fasting preparation reminders"
+              onClick={() =>
+                updateProfile({ fastingReminders: !(profile.fastingReminders ?? true) })
+              }
+              className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${
+                (profile.fastingReminders ?? true) ? 'bg-light-primary' : 'bg-light-outline-variant'
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  (profile.fastingReminders ?? true) ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </section>
+
         {/* ProLab Xpress Support Contact */}
         <section
           aria-labelledby="support-heading"
@@ -399,6 +545,78 @@ export const ProfileScreen: React.FC = () => {
           </p>
         </section>
       </main>
+
+      {/* Lab Order Preview Modal */}
+      {previewOrder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-preview-title"
+          className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="w-full max-w-md bg-light-surface-container-lowest rounded-t-xl sm:rounded-xl border border-light-outline-variant p-gutter-lg pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-md max-h-[85vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <span className="font-mono text-mono-sm text-light-primary tabular-nums">
+                  {previewOrder.id} • {previewOrder.status}
+                </span>
+                <h3 id="order-preview-title" className="font-headline text-headline-md text-light-on-surface">
+                  {previewOrder.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewOrder(null)}
+                aria-label="Close order preview"
+                className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low shrink-0"
+              >
+                <Icon name="close" className="text-[20px]" />
+              </button>
+            </div>
+
+            <dl className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Order type</dt>
+                <dd className="font-label text-label-md text-light-on-surface">{previewOrder.orderType}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Physician</dt>
+                <dd className="font-body text-body-md text-light-on-surface text-right">{previewOrder.orderingPhysician}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Destination lab</dt>
+                <dd className="font-body text-body-md text-light-on-surface">{previewOrder.preferredLab}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Issued date</dt>
+                <dd className="font-mono text-mono-sm text-light-on-surface tabular-nums">{previewOrder.issuedDate}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Document</dt>
+                <dd className="font-mono text-mono-sm text-light-primary truncate">{previewOrder.fileName}</dd>
+              </div>
+            </dl>
+
+            <div className="flex gap-gutter-sm pt-gutter-xs">
+              <button
+                type="button"
+                onClick={() => handleDownloadOrder(previewOrder)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container"
+              >
+                <Icon name="download" className="text-[18px]" />
+                <span>Download Summary</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewOrder(null)}
+                className="px-gutter-lg py-2.5 rounded-md border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

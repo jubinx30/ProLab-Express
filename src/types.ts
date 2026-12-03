@@ -52,7 +52,7 @@ export interface BookingDraft {
   accessNotes: string;
 }
 
-export type VisitStatus = 'en-route' | 'confirmed' | 'completed';
+export type VisitStatus = 'en-route' | 'confirmed' | 'completed' | 'cancelled';
 
 export interface TechnicianInfo {
   name: string;
@@ -100,4 +100,6 @@ export interface PatientProfile {
   dob: string;
   savedAddress: string;
   preferredLab: string;
+  smsReminders?: boolean;
+  fastingReminders?: boolean;
 }

@@ -1,0 +1,17 @@
+{
+  "name": "ProLab Xpress — Mobile Phlebotomy",
+  "short_name": "ProLab Xpress",
+  "description": "Clinical mobile blood draws and specimen courier across Northern California.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F9F9FF",
+  "theme_color": "#00387B",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -194,7 +194,7 @@ export const BookStep2Screen: React.FC = () => {
         </section>
       </main>
 
-      <footer className="sticky bottom-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+      <footer className="sticky bottom-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin pt-gutter-md pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
           <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums truncate">
             {selectedDateMeta.fullLabel} • {bookingDraft.arrivalWindow}

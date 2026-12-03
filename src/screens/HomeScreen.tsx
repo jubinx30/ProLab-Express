@@ -1,54 +1,93 @@
-import React from 'react';
+import React, { useState } from 'react';
 import logoImg from '../assets/logo.jpg';
 import { Icon } from '../components/Icon';
 import { PROLAB_CONTACT, SERVICE_OPTIONS } from '../data/mockData';
 import { useApp } from '../store/AppContext';
 import type { ServiceId } from '../types';
 
+interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  time: string;
+  icon: string;
+  unread: boolean;
+}
+
+const INITIAL_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: 'n1',
+    title: 'Phlebotomist en route',
+    body: 'Marcus Reed, CPT-I is 18 min away for your Venipuncture Blood Draw (PLX-4829).',
+    time: 'Just now',
+    icon: 'directions_car',
+    unread: true,
+  },
+  {
+    id: 'n2',
+    title: 'Fasting preparation reminder',
+    body: 'Avoid food and caloric drinks for 8–12 hours before your morning draw. Plain water is encouraged.',
+    time: '2h ago',
+    icon: 'water_drop',
+    unread: true,
+  },
+  {
+    id: 'n3',
+    title: 'Lab order ORD-9021 ready',
+    body: 'Comprehensive Metabolic Panel + Lipid Panel from Dr. Hannah Chen, MD is active.',
+    time: 'Yesterday',
+    icon: 'description',
+    unread: false,
+  },
+];
+
 const SPECIALTY_CARDS: Array<{
   serviceId: ServiceId;
   title: string;
   badge: string;
-  description: string;
+  tagline: string;
   icon: string;
 }> = [
   {
     serviceId: 'venipuncture',
     title: 'Mobile Phlebotomy',
-    badge: 'Home • Office • Facility',
-    description:
-      'Venipuncture, capillary, fasting, standing, and STAT blood draws performed by CPT-I phlebotomists.',
+    badge: 'Home • Office',
+    tagline: 'Fasting, standing & STAT draws',
     icon: 'vaccines',
   },
   {
     serviceId: 'pt-inr',
     title: 'Point of Care PT/INR',
-    badge: 'Roche CoaguChek',
-    description:
-      'Rapid on-site anticoagulation monitoring for warfarin patients with immediate results.',
+    badge: 'Instant',
+    tagline: 'Roche CoaguChek on-site',
     icon: 'monitor_heart',
   },
   {
     serviceId: 'specialty-kit',
     title: 'Specialty Kit Draws',
-    badge: 'Centrifuge & Prep',
-    description:
-      'Precision collection, spinning, and temperature-controlled packaging for specialty kits.',
+    badge: 'Prep',
+    tagline: 'Centrifuge & cold-pack prep',
     icon: 'biotech',
   },
   {
     serviceId: 'specimen-courier',
     title: 'Business & Courier',
-    badge: 'No Extra Charge',
-    description:
-      'Direct specimen delivery to Quest Diagnostics, LabCorp, or Sutter Health at no extra charge.',
+    badge: 'Free',
+    tagline: 'Quest, LabCorp & Sutter',
     icon: 'local_shipping',
   },
 ];
 
 export const HomeScreen: React.FC = () => {
-  const { startBooking, navigate, visits } = useApp();
-  const nextVisit = visits.find((v) => v.status !== 'completed');
+  const { startBooking, navigate, visits, openTracking } = useApp();
+  const nextVisit = visits.find((v) => v.status !== 'completed' && v.status !== 'cancelled');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const markAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  };
 
   return (
     <div className="flex flex-col pb-gutter-xl">
@@ -69,14 +108,29 @@ export const HomeScreen: React.FC = () => {
           </div>
         </div>
 
-        <a
-          href={PROLAB_CONTACT.phoneHref}
-          aria-label={`Call ProLab Xpress at ${PROLAB_CONTACT.phoneDisplay}`}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-secondary-container transition-colors duration-state-change ease-state-change shrink-0"
-        >
-          <Icon name="call" className="text-[16px]" />
-          <span className="font-mono text-mono-sm tabular-nums">{PROLAB_CONTACT.phoneDisplay}</span>
-        </a>
+        <div className="flex items-center gap-gutter-xs shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowNotifications(true)}
+            aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+            className="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-secondary-container active:scale-[0.96] transition-all duration-state-change ease-state-change"
+          >
+            <Icon name="notifications" className="text-[20px]" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-4 text-center tabular-nums">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          <a
+            href={PROLAB_CONTACT.phoneHref}
+            aria-label={`Call ProLab Xpress at ${PROLAB_CONTACT.phoneDisplay}`}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-secondary-container active:scale-[0.96] transition-all duration-state-change ease-state-change"
+          >
+            <Icon name="call" className="text-[20px]" />
+          </a>
+        </div>
       </header>
 
       <main className="px-page-margin pt-gutter-lg flex flex-col gap-gutter-xl">
@@ -143,8 +197,8 @@ export const HomeScreen: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => navigate('visits')}
-              className="w-full text-left bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary rounded-lg p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+              onClick={() => openTracking(nextVisit.id)}
+              className="w-full text-left bg-light-surface-container-lowest border border-light-outline-variant/80 hover:border-light-primary rounded-lg p-gutter-lg shadow-sm hover:shadow-md active:scale-[0.99] flex flex-col gap-gutter-md transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
             >
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span
@@ -199,28 +253,36 @@ export const HomeScreen: React.FC = () => {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-gutter-md">
+          <div className="grid grid-cols-2 gap-gutter-sm">
             {SPECIALTY_CARDS.map((card) => (
               <button
                 key={card.serviceId}
                 type="button"
                 onClick={() => startBooking(card.serviceId)}
-                className="w-full text-left bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary rounded-lg p-gutter-lg flex items-start gap-gutter-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                className="w-full text-left bg-light-surface-container-lowest border border-light-outline-variant/80 hover:border-light-primary rounded-lg p-gutter-md shadow-sm hover:shadow-md active:scale-[0.98] flex flex-col justify-between gap-gutter-sm transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
               >
-                <div className="w-11 h-11 rounded-lg bg-light-secondary-container text-light-primary flex items-center justify-center shrink-0">
-                  <Icon name={card.icon} className="text-[22px]" />
-                </div>
-                <div className="flex-1 flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-title text-title-md text-light-on-surface">{card.title}</h3>
-                    <span className="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant shrink-0">
+                <div className="flex flex-col gap-gutter-sm">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="w-10 h-10 rounded-lg bg-light-secondary-container text-light-primary flex items-center justify-center shrink-0">
+                      <Icon name={card.icon} className="text-[20px]" />
+                    </div>
+                    <span className="font-label text-[10px] px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant/70 whitespace-nowrap">
                       {card.badge}
                     </span>
                   </div>
-                  <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-                    {card.description}
-                  </p>
+                  <div className="flex flex-col gap-0.5">
+                    <h3 className="font-title text-title-md text-light-on-surface leading-snug">
+                      {card.title}
+                    </h3>
+                    <p className="font-body text-[12px] leading-4 text-light-on-surface-variant">
+                      {card.tagline}
+                    </p>
+                  </div>
                 </div>
+                <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary pt-1">
+                  <span>Book</span>
+                  <Icon name="arrow_forward" className="text-[14px]" />
+                </span>
               </button>
             ))}
           </div>
@@ -245,6 +307,95 @@ export const HomeScreen: React.FC = () => {
           </a>
         </section>
       </main>
+
+      {/* Notifications Modal */}
+      {showNotifications && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="notifications-dialog-title"
+          className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="w-full max-w-md bg-light-surface-container-lowest rounded-t-xl sm:rounded-xl border border-light-outline-variant p-gutter-lg pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-md max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-sm">
+                <h2
+                  id="notifications-dialog-title"
+                  className="font-headline text-headline-md text-light-on-surface"
+                >
+                  Notifications
+                </h2>
+                {unreadCount > 0 && (
+                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-light-secondary-container text-light-primary tabular-nums">
+                    {unreadCount} new
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-gutter-sm">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={markAllRead}
+                    className="font-label text-label-sm text-light-primary hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowNotifications(false)}
+                  aria-label="Close notifications"
+                  className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low"
+                >
+                  <Icon name="close" className="text-[20px]" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-gutter-sm">
+              {notifications.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    setNotifications((prev) =>
+                      prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
+                    )
+                  }
+                  className={`w-full text-left rounded-lg border p-gutter-md flex items-start gap-gutter-md transition-colors ${
+                    item.unread
+                      ? 'bg-light-secondary-container/35 border-light-primary/30'
+                      : 'bg-light-surface-container-low border-light-outline-variant'
+                  }`}
+                >
+                  <div className="w-9 h-9 rounded-full bg-light-secondary-container text-light-primary flex items-center justify-center shrink-0">
+                    <Icon name={item.icon} className="text-[18px]" />
+                  </div>
+                  <div className="flex-1 flex flex-col gap-0.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-title text-title-md text-light-on-surface truncate">
+                        {item.title}
+                      </span>
+                      <span className="font-mono text-[11px] text-light-on-surface-variant shrink-0">
+                        {item.time}
+                      </span>
+                    </div>
+                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+                      {item.body}
+                    </p>
+                  </div>
+                  {item.unread && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-light-primary mt-2 shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

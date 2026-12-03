@@ -30,12 +30,32 @@ interface AppContextValue {
     dateLabel: string,
     arrivalWindow: string
   ) => void;
+  cancelVisit: (visitId: string) => void;
   lastConfirmedVisitId: string | null;
   clearLastConfirmed: () => void;
+  trackingVisitId: string | null;
+  openTracking: (visitId: string) => void;
+  closeTracking: () => void;
   labOrders: LabOrderItem[];
   addLabOrder: (order: Omit<LabOrderItem, 'id'>) => void;
+  removeLabOrder: (id: string) => void;
   profile: PatientProfile;
   updateProfile: (patch: Partial<PatientProfile>) => void;
+}
+
+const VALID_ROUTES: AppRoute[] = [
+  'home',
+  'visits',
+  'profile',
+  'book-step-1',
+  'book-step-2',
+  'book-step-3',
+];
+
+function getRouteFromHash(): AppRoute {
+  if (typeof window === 'undefined') return 'home';
+  const raw = window.location.hash.replace(/^#\/?/, '') as AppRoute;
+  return VALID_ROUTES.includes(raw) ? raw : 'home';
 }
 
 const STORAGE_KEY = 'prolab_xpress_state_v1';
@@ -60,8 +80,9 @@ function createDefaultDraft(profile: PatientProfile): BookingDraft {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [route, setRoute] = useState<AppRoute>('home');
+  const [route, setRoute] = useState<AppRoute>(() => getRouteFromHash());
   const [lastConfirmedVisitId, setLastConfirmedVisitId] = useState<string | null>(null);
+  const [trackingVisitId, setTrackingVisitId] = useState<string | null>(null);
 
   const [profile, setProfile] = useState<PatientProfile>(() => {
     try {
@@ -126,9 +147,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [profile, visits, labOrders, bookingDraft]);
 
+  useEffect(() => {
+    if (!window.location.hash) {
+      window.history.replaceState(null, '', `#${route}`);
+    }
+    const handleHashChange = () => {
+      setRoute(getRouteFromHash());
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
   const navigate = (next: AppRoute) => {
     setRoute(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (window.location.hash !== `#${next}`) {
+      window.location.hash = next;
+    }
   };
 
   const updateDraft = (patch: Partial<BookingDraft>) => {
@@ -200,9 +234,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  const cancelVisit = (visitId: string) => {
+    setVisits((prev) =>
+      prev.map((v) =>
+        v.id === visitId
+          ? {
+              ...v,
+              status: 'cancelled',
+              statusBadge: 'Cancelled',
+            }
+          : v
+      )
+    );
+    if (trackingVisitId === visitId) {
+      setTrackingVisitId(null);
+    }
+  };
+
   const addLabOrder = (order: Omit<LabOrderItem, 'id'>) => {
     const id = `ORD-${Math.floor(1000 + Math.random() * 8999)}`;
     setLabOrders((prev) => [{ ...order, id }, ...prev]);
+  };
+
+  const removeLabOrder = (id: string) => {
+    setLabOrders((prev) => prev.filter((o) => o.id !== id));
+  };
+
+  const openTracking = (visitId: string) => {
+    setTrackingVisitId(visitId);
+    navigate('visits');
+  };
+
+  const closeTracking = () => {
+    setTrackingVisitId(null);
   };
 
   const updateProfile = (patch: Partial<PatientProfile>) => {
@@ -220,10 +284,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         confirmBooking,
         visits,
         rescheduleVisit,
+        cancelVisit,
         lastConfirmedVisitId,
         clearLastConfirmed: () => setLastConfirmedVisitId(null),
+        trackingVisitId,
+        openTracking,
+        closeTracking,
         labOrders,
         addLabOrder,
+        removeLabOrder,
         profile,
         updateProfile,
       }}

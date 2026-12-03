@@ -103,6 +103,8 @@ export const INITIAL_PROFILE: PatientProfile = {
   dob: '04/18/1968',
   savedAddress: '2941 W Lowell Ave, Tracy, CA 95377',
   preferredLab: 'Quest Diagnostics',
+  smsReminders: true,
+  fastingReminders: true,
 };
 
 export const INITIAL_VISITS: VisitRecord[] = [

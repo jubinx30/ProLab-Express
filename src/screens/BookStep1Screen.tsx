@@ -10,8 +10,29 @@ import {
 } from '../data/mockData';
 import { useApp } from '../store/AppContext';
 
+const SERVICE_AREA_CITIES = [
+  'tracy',
+  'stockton',
+  'sacramento',
+  'oakland',
+  'san jose',
+  'san francisco',
+  'livermore',
+  'pleasanton',
+  'manteca',
+  'modesto',
+  'lodi',
+  'fremont',
+  'walnut creek',
+  'bay area',
+];
+
 export const BookStep1Screen: React.FC = () => {
-  const { bookingDraft, updateDraft, navigate } = useApp();
+  const { bookingDraft, updateDraft, navigate, labOrders, profile } = useApp();
+  const normalizedAddress = bookingDraft.address.trim().toLowerCase();
+  const isRecognizedServiceArea =
+    normalizedAddress.length > 0 &&
+    SERVICE_AREA_CITIES.some((city) => normalizedAddress.includes(city));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [addressError, setAddressError] = useState('');
 
@@ -185,6 +206,52 @@ export const BookStep1Screen: React.FC = () => {
             </div>
           </div>
 
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              Quick-fill saved locations
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                {
+                  label: 'Home (Saved)',
+                  address: profile.savedAddress,
+                  locationType: 'Private Residence' as const,
+                },
+                {
+                  label: 'Work / Office',
+                  address: '1550 N Tracy Blvd, Tracy, CA 95376',
+                  locationType: 'Office' as const,
+                },
+                {
+                  label: 'Care Facility',
+                  address: '545 W Beverly Pl, Tracy, CA 95376',
+                  locationType: 'Care Facility' as const,
+                },
+              ].map((preset) => {
+                const active = bookingDraft.address === preset.address;
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      updateDraft({
+                        address: preset.address,
+                        locationType: preset.locationType,
+                      })
+                    }
+                    className={`px-2.5 py-1 rounded-full font-label text-label-sm border transition-colors ${
+                      active
+                        ? 'bg-light-secondary-container border-light-primary text-light-primary'
+                        : 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant hover:border-light-primary'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-light-on-surface">
               Visit street address
@@ -207,6 +274,15 @@ export const BookStep1Screen: React.FC = () => {
             </div>
             {addressError ? (
               <span className="font-label text-label-md text-light-error">{addressError}</span>
+            ) : isRecognizedServiceArea ? (
+              <span className="inline-flex items-center gap-1 font-label text-label-sm text-success">
+                <Icon name="check_circle" filled className="text-[14px]" />
+                <span>In Northern California mobile service area</span>
+              </span>
+            ) : bookingDraft.address.trim() ? (
+              <span className="font-label text-label-sm text-warning">
+                Outside core cities ({PROLAB_CONTACT.serviceArea}) — dispatch will confirm coverage.
+              </span>
             ) : (
               <span className="font-body text-body-md text-light-on-surface-variant">
                 {PROLAB_CONTACT.serviceArea}
@@ -281,15 +357,60 @@ export const BookStep1Screen: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-md bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-secondary-container font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change"
-                >
-                  <Icon name="upload_file" className="text-[18px]" />
-                  <span>Upload Lab Order</span>
-                </button>
+              <div className="flex flex-col gap-gutter-md">
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-md bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-secondary-container font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change"
+                  >
+                    <Icon name="upload_file" className="text-[18px]" />
+                    <span>Upload Lab Order</span>
+                  </button>
+                </div>
+
+                {labOrders.length > 0 && (
+                  <div className="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      Or select a saved order from your profile:
+                    </span>
+                    <div className="flex flex-col gap-gutter-xs">
+                      {labOrders.map((order) => (
+                        <button
+                          key={order.id}
+                          type="button"
+                          onClick={() =>
+                            updateDraft({
+                              labOrderFile: {
+                                name: order.fileName,
+                                sizeLabel: order.id,
+                                uploadedAt: order.issuedDate,
+                              },
+                              preferredLab: order.preferredLab,
+                              orderType: order.orderType,
+                            })
+                          }
+                          className="w-full text-left rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary px-gutter-md py-2.5 flex items-center justify-between gap-gutter-sm active:scale-[0.99] transition-all duration-state-change"
+                        >
+                          <div className="flex items-center gap-gutter-sm min-w-0">
+                            <Icon name="description" className="text-light-primary text-[18px] shrink-0" />
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-label text-label-md text-light-on-surface truncate">
+                                {order.title}
+                              </span>
+                              <span className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                                {order.status} • {order.preferredLab}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="font-label text-label-sm text-light-primary shrink-0">
+                            Use
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -305,7 +426,7 @@ export const BookStep1Screen: React.FC = () => {
       </main>
 
       {/* Bottom Action Bar */}
-      <footer className="sticky bottom-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+      <footer className="sticky bottom-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin pt-gutter-md pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
           <span className="font-label text-label-md text-light-on-surface-variant truncate">
             {selectedService.shortName} • {bookingDraft.orderType}

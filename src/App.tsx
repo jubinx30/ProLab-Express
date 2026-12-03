@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { BookStep1Screen } from './screens/BookStep1Screen';
 import { BookStep2Screen } from './screens/BookStep2Screen';
@@ -10,6 +10,11 @@ import { AppProvider, useApp } from './store/AppContext';
 
 const AppShell: React.FC = () => {
   const { route } = useApp();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [route]);
 
   return (
     <div className="h-dvh sm:h-auto sm:min-h-screen bg-light-surface sm:bg-light-surface-container sm:py-6 sm:px-4 flex items-center justify-center">
@@ -21,8 +26,11 @@ const AppShell: React.FC = () => {
         </div>
 
         {/* Scrollable App Viewport */}
-        <div className="flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar relative">
-          <div className="flex-1 flex flex-col">
+        <div
+          ref={scrollRef}
+          className="flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar relative"
+        >
+          <div key={route} className="flex-1 flex flex-col animate-screen-enter">
             {route === 'home' && <HomeScreen />}
             {route === 'visits' && <VisitsScreen />}
             {route === 'profile' && <ProfileScreen />}

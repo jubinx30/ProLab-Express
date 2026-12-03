@@ -19,12 +19,14 @@ const NAV_ITEMS: NavItem[] = [
 
 export const BottomNav: React.FC = () => {
   const { route, navigate, visits } = useApp();
-  const activeVisitsCount = visits.filter((v) => v.status !== 'completed').length;
+  const activeVisitsCount = visits.filter(
+    (v) => v.status !== 'completed' && v.status !== 'cancelled'
+  ).length;
 
   return (
     <nav
       aria-label="Primary navigation"
-      className="sticky bottom-0 z-30 shrink-0 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-sm py-gutter-sm sm:py-1 flex items-center justify-around"
+      className="sticky bottom-0 z-30 shrink-0 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-sm pt-gutter-sm pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:py-1 flex items-center justify-around"
     >
       {NAV_ITEMS.map((item) => {
         const isActive =
@@ -35,7 +37,7 @@ export const BottomNav: React.FC = () => {
             type="button"
             onClick={() => navigate(item.target)}
             aria-current={isActive ? 'page' : undefined}
-            className={`relative flex flex-col items-center justify-center gap-0.5 sm:gap-0 min-w-[68px] py-1.5 sm:py-1 px-3 rounded-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 sm:gap-0 min-w-[68px] py-1.5 sm:py-1 px-3 rounded-lg transition-all duration-state-change ease-state-change active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
               isActive
                 ? 'bg-light-secondary-container text-light-primary'
                 : 'text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface'

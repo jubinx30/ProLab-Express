@@ -13,17 +13,24 @@ export const VisitsScreen: React.FC = () => {
     visits,
     navigate,
     rescheduleVisit,
+    cancelVisit,
     lastConfirmedVisitId,
     clearLastConfirmed,
+    trackingVisitId,
+    openTracking,
+    closeTracking,
   } = useApp();
 
   const [reschedulingVisit, setReschedulingVisit] = useState<VisitRecord | null>(null);
+  const [detailsVisit, setDetailsVisit] = useState<VisitRecord | null>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const trackingVisit = visits.find((v) => v.id === trackingVisitId) ?? null;
   const dates = getUpcomingDates(7);
   const [newDateISO, setNewDateISO] = useState<string>(dates[1]?.iso ?? dates[0].iso);
   const [newWindow, setNewWindow] = useState<string>(MORNING_FASTING_SLOTS[0]);
 
-  const activeVisits = visits.filter((v) => v.status !== 'completed');
-  const pastVisits = visits.filter((v) => v.status === 'completed');
+  const activeVisits = visits.filter((v) => v.status !== 'completed' && v.status !== 'cancelled');
+  const pastVisits = visits.filter((v) => v.status === 'completed' || v.status === 'cancelled');
 
   const openReschedule = (visit: VisitRecord) => {
     setReschedulingVisit(visit);
@@ -164,23 +171,41 @@ export const VisitsScreen: React.FC = () => {
                     </span>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingCancel(false);
+                    setDetailsVisit(visit);
+                  }}
+                  className="font-label text-label-md text-light-primary hover:underline shrink-0"
+                >
+                  Details
+                </button>
               </div>
 
               {/* Actions */}
-              <div className="grid grid-cols-2 gap-gutter-sm">
+              <div className="grid grid-cols-3 gap-gutter-xs">
+                <button
+                  type="button"
+                  onClick={() => openTracking(visit.id)}
+                  className="inline-flex items-center justify-center gap-1 py-2.5 px-2 rounded-md bg-light-secondary-container text-light-primary hover:bg-light-secondary-container/80 font-label text-label-md active:scale-[0.98] transition-all duration-state-change"
+                >
+                  <Icon name="my_location" className="text-[17px]" />
+                  <span>Track</span>
+                </button>
                 <a
                   href={`tel:${visit.technician.phone}`}
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
+                  className="inline-flex items-center justify-center gap-1 py-2.5 px-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container active:scale-[0.98] transition-all duration-state-change"
                 >
-                  <Icon name="call" className="text-[18px]" />
+                  <Icon name="call" className="text-[17px]" />
                   <span>Call Tech</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => openReschedule(visit)}
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-gutter-md rounded-md bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-secondary-container font-label text-label-lg transition-colors duration-state-change"
+                  className="inline-flex items-center justify-center gap-1 py-2.5 px-2 rounded-md bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-secondary-container font-label text-label-md active:scale-[0.98] transition-all duration-state-change"
                 >
-                  <Icon name="edit_calendar" className="text-[18px]" />
+                  <Icon name="edit_calendar" className="text-[17px]" />
                   <span>Reschedule</span>
                 </button>
               </div>
@@ -196,9 +221,14 @@ export const VisitsScreen: React.FC = () => {
 
           <div className="flex flex-col gap-gutter-sm">
             {pastVisits.map((visit) => (
-              <article
+              <button
                 key={visit.id}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-xs"
+                type="button"
+                onClick={() => {
+                  setConfirmingCancel(false);
+                  setDetailsVisit(visit);
+                }}
+                className="w-full text-left bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary rounded-lg p-gutter-lg flex flex-col gap-gutter-xs transition-colors"
               >
                 <div className="flex items-center justify-between gap-gutter-sm">
                   <span className="font-title text-title-md text-light-on-surface">
@@ -211,17 +241,306 @@ export const VisitsScreen: React.FC = () => {
                 <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
                   {visit.dateLabel} • {visit.arrivalWindow}
                 </span>
-                {visit.deliveryStatus && (
-                  <div className="mt-1 inline-flex items-center gap-1.5 text-label-md text-success">
-                    <Icon name="check_circle" filled className="text-[16px]" />
-                    <span>{visit.deliveryStatus}</span>
+                {visit.status === 'cancelled' ? (
+                  <div className="mt-1 inline-flex items-center gap-1.5 text-label-md text-light-error">
+                    <Icon name="cancel" filled className="text-[16px]" />
+                    <span>Cancelled</span>
                   </div>
+                ) : (
+                  visit.deliveryStatus && (
+                    <div className="mt-1 inline-flex items-center gap-1.5 text-label-md text-success">
+                      <Icon name="check_circle" filled className="text-[16px]" />
+                      <span>{visit.deliveryStatus}</span>
+                    </div>
+                  )
                 )}
-              </article>
+              </button>
             ))}
           </div>
         </section>
       </main>
+
+      {/* Live Visit Tracker Modal */}
+      {trackingVisit && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tracker-title"
+          className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="w-full max-w-md bg-light-surface-container-lowest rounded-t-xl sm:rounded-xl border border-light-outline-variant p-gutter-lg pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-lg max-h-[88vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h3 id="tracker-title" className="font-headline text-headline-md text-light-on-surface">
+                  Live Visit Tracker
+                </h3>
+                <span className="font-mono text-mono-sm text-light-primary tabular-nums">
+                  {trackingVisit.id} • {trackingVisit.serviceTitle}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={closeTracking}
+                aria-label="Close live tracker"
+                className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low"
+              >
+                <Icon name="close" className="text-[20px]" />
+              </button>
+            </div>
+
+            {/* ETA / Route Card */}
+            <div className="bg-gradient-to-br from-[#002B61] via-light-primary to-light-primary-container text-light-on-primary rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div className="flex flex-col gap-0.5">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-light-on-primary-container">
+                  {trackingVisit.status === 'en-route' ? 'Estimated Arrival' : 'Scheduled Window'}
+                </span>
+                <span className="font-headline text-headline-md">
+                  {trackingVisit.status === 'en-route'
+                    ? trackingVisit.technician.etaText || '18 min away'
+                    : trackingVisit.arrivalWindow}
+                </span>
+                <span className="font-body text-body-md text-light-on-primary-container">
+                  {trackingVisit.technician.name}
+                </span>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <Icon
+                  name={trackingVisit.status === 'en-route' ? 'directions_car' : 'schedule'}
+                  className="text-[26px]"
+                />
+              </div>
+            </div>
+
+            {/* Step-by-Step Timeline */}
+            <ol className="flex flex-col gap-gutter-md" aria-label="Visit progress">
+              {[
+                {
+                  label: 'Request Confirmed',
+                  detail: `${trackingVisit.dateLabel} • ${trackingVisit.arrivalWindow}`,
+                  state: 'done' as const,
+                },
+                {
+                  label: 'Phlebotomist Assigned',
+                  detail: `${trackingVisit.technician.name} (${trackingVisit.technician.credential})`,
+                  state: 'done' as const,
+                },
+                {
+                  label: 'En Route to Location',
+                  detail:
+                    trackingVisit.status === 'en-route'
+                      ? `${trackingVisit.technician.etaText || '18 min away'} • Traveling to ${trackingVisit.locationType}`
+                      : 'Dispatch begins 30 min prior to arrival window',
+                  state: trackingVisit.status === 'en-route' ? ('active' as const) : ('pending' as const),
+                },
+                {
+                  label: 'Arrived & Blood Draw',
+                  detail: `${trackingVisit.address}`,
+                  state: 'pending' as const,
+                },
+                {
+                  label: 'Specimen Delivered to Lab',
+                  detail: `${trackingVisit.preferredLab} (no extra charge)`,
+                  state: 'pending' as const,
+                },
+              ].map((step, idx, arr) => (
+                <li key={step.label} className="flex items-start gap-gutter-md">
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                        step.state === 'done'
+                          ? 'bg-success text-on-success'
+                          : step.state === 'active'
+                            ? 'bg-light-primary text-light-on-primary ring-4 ring-light-secondary-container'
+                            : 'bg-light-surface-container-low border border-light-outline-variant text-light-outline'
+                      }`}
+                    >
+                      <Icon
+                        name={
+                          step.state === 'done'
+                            ? 'check'
+                            : step.state === 'active'
+                              ? 'directions_car'
+                              : 'radio_button_unchecked'
+                        }
+                        className="text-[14px]"
+                      />
+                    </span>
+                    {idx < arr.length - 1 && (
+                      <span
+                        className={`w-0.5 h-6 mt-1 ${
+                          step.state === 'done' ? 'bg-success/40' : 'bg-light-outline-variant'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-col pb-1">
+                    <span
+                      className={`font-title text-title-md ${
+                        step.state === 'pending'
+                          ? 'text-light-on-surface-variant'
+                          : 'text-light-on-surface'
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                    <span className="font-body text-body-md text-light-on-surface-variant">
+                      {step.detail}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="flex gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+              <a
+                href={`tel:${trackingVisit.technician.phone}`}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-3 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container"
+              >
+                <Icon name="call" className="text-[18px]" />
+                <span>Call Tech</span>
+              </a>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trackingVisit.address)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-3 rounded-md border border-light-outline-variant font-label text-label-lg text-light-primary hover:bg-light-secondary-container"
+              >
+                <Icon name="map" className="text-[18px]" />
+                <span>Open Map</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Visit Details & Cancel Modal */}
+      {detailsVisit && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="details-title"
+          className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="w-full max-w-md bg-light-surface-container-lowest rounded-t-xl sm:rounded-xl border border-light-outline-variant p-gutter-lg pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-md max-h-[88vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <span className="font-mono text-mono-sm text-light-primary tabular-nums">
+                  {detailsVisit.id} • {detailsVisit.statusBadge}
+                </span>
+                <h3 id="details-title" className="font-headline text-headline-md text-light-on-surface">
+                  {detailsVisit.serviceTitle}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDetailsVisit(null);
+                  setConfirmingCancel(false);
+                }}
+                aria-label="Close visit details"
+                className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low shrink-0"
+              >
+                <Icon name="close" className="text-[20px]" />
+              </button>
+            </div>
+
+            <dl className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Date &amp; window</dt>
+                <dd className="font-mono text-mono-sm text-light-on-surface text-right tabular-nums">
+                  {detailsVisit.dateLabel} • {detailsVisit.arrivalWindow}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Order type</dt>
+                <dd className="font-label text-label-md text-light-on-surface">{detailsVisit.orderType}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Location</dt>
+                <dd className="font-body text-body-md text-light-on-surface text-right">
+                  {detailsVisit.locationType}: {detailsVisit.address}
+                </dd>
+              </div>
+              {detailsVisit.accessNotes && (
+                <div className="flex justify-between gap-2">
+                  <dt className="font-label text-label-sm text-light-on-surface-variant">Access notes</dt>
+                  <dd className="font-body text-body-md text-light-on-surface text-right">
+                    {detailsVisit.accessNotes}
+                  </dd>
+                </div>
+              )}
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Lab delivery</dt>
+                <dd className="font-body text-body-md text-light-on-surface text-right">
+                  {detailsVisit.preferredLab}
+                </dd>
+              </div>
+              {detailsVisit.labOrderFile && (
+                <div className="flex justify-between gap-2">
+                  <dt className="font-label text-label-sm text-light-on-surface-variant">Lab order</dt>
+                  <dd className="font-mono text-mono-sm text-light-primary truncate">
+                    {detailsVisit.labOrderFile.name}
+                  </dd>
+                </div>
+              )}
+              <div className="flex justify-between gap-2">
+                <dt className="font-label text-label-sm text-light-on-surface-variant">Phlebotomist</dt>
+                <dd className="font-body text-body-md text-light-on-surface text-right">
+                  {detailsVisit.technician.name}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="bg-warning-container/50 border border-warning/30 rounded-lg p-gutter-md flex items-start gap-gutter-sm">
+              <Icon name="water_drop" filled className="text-warning text-[18px] mt-0.5 shrink-0" />
+              <p className="font-body text-body-md text-light-on-surface text-pretty">
+                {detailsVisit.orderType === 'Fasting Order'
+                  ? 'Fasting required: avoid food and caloric drinks for 8–12 hours before arrival. Plain water is encouraged.'
+                  : 'Stay hydrated with plain water and keep a photo ID ready for your phlebotomist.'}
+              </p>
+            </div>
+
+            {detailsVisit.status !== 'completed' && detailsVisit.status !== 'cancelled' && (
+              confirmingCancel ? (
+                <div className="bg-light-error-container/50 border border-light-error/30 rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                  <p className="font-label text-label-md text-light-on-error-container">
+                    Cancel this mobile visit ({detailsVisit.id})?
+                  </p>
+                  <div className="flex gap-gutter-sm">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        cancelVisit(detailsVisit.id);
+                        setConfirmingCancel(false);
+                        setDetailsVisit(null);
+                      }}
+                      className="flex-1 py-2.5 rounded-md bg-light-error text-light-on-error font-label text-label-md"
+                    >
+                      Yes, Cancel Visit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingCancel(false)}
+                      className="flex-1 py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface"
+                    >
+                      Keep Visit
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingCancel(true)}
+                  className="w-full py-2.5 rounded-md border border-light-error/40 text-light-error hover:bg-light-error-container/40 font-label text-label-md transition-colors"
+                >
+                  Cancel Visit
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Reschedule Modal */}
       {reschedulingVisit && (
